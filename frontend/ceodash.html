@@ -1,0 +1,1674 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StaffPro Manager Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <!-- SweetAlert2 CSS -->
+<link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
+
+<!-- SweetAlert2 JS -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <style>
+    .dragging {
+      opacity: 0.5;
+    }
+
+    .notification-badge {
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.5;
+      }
+    }
+
+    .slide-in {
+      animation: slideIn 0.3s ease-out;
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateX(-100%);
+        opacity: 0;
+      }
+
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    .glass-effect {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+  </style>
+</head>
+
+<body class="bg-gray-100 min-h-screen flex">
+
+  <!-- Sidebar -->
+  <aside class="w-64 bg-gradient-to-b from-indigo-600 to-indigo-800 text-white flex flex-col fixed h-full shadow-2xl">
+    <div class="p-6 text-center font-bold text-xl border-b border-indigo-500">
+      <i class="fas fa-users-cog mr-2"></i>StaffPro Portal
+    </div>
+    <nav class="flex-1 p-4 space-y-2 overflow-auto">
+      <a href="#" onclick="showSection('dashboard')"
+        class="nav-item block px-4 py-3 rounded-lg hover:bg-indigo-500 transition-all duration-200 flex items-center">
+        <i class="fas fa-tachometer-alt mr-3"></i>Dashboard
+      </a>
+      <a href="#" onclick="showSection('employees')"
+        class="nav-item block px-4 py-3 rounded-lg hover:bg-indigo-500 transition-all duration-200 flex items-center">
+        <i class="fas fa-users mr-3"></i>Employees Management
+        <span id="employeeNotif" class="ml-auto bg-red-500 text-xs px-2 py-1 rounded-full hidden">3</span>
+      </a>
+      <a href="#" onclick="showSection('messaging')"
+        class="nav-item block px-4 py-3 rounded-lg hover:bg-indigo-500 transition-all duration-200 flex items-center">
+        <i class="fas fa-comments mr-3"></i>Private Messages
+        <span id="messageNotif" class="ml-auto bg-red-500 text-xs px-2 py-1 rounded-full hidden">5</span>
+      </a>
+      <a href="#" onclick="showSection('customers')"
+        class="nav-item block px-4 py-3 rounded-lg hover:bg-indigo-500 transition-all duration-200 flex items-center">
+        <i class="fas fa-handshake mr-3"></i>Customer Requests
+        <span id="customerNotif" class="ml-auto bg-red-500 text-xs px-2 py-1 rounded-full hidden">2</span>
+      </a>
+      <a href="#" onclick="showSection('investors')"
+        class="nav-item block px-4 py-3 rounded-lg hover:bg-indigo-500 transition-all duration-200 flex items-center">
+        <i class="fas fa-chart-line mr-3"></i>Investor Dashboard
+      </a>
+      <a href="#" onclick="showSection('meetings')"
+        class="nav-item block px-4 py-3 rounded-lg hover:bg-indigo-500 transition-all duration-200 flex items-center">
+        <i class="fas fa-calendar-alt mr-3"></i>Meetings
+        <span id="meetingNotif" class="ml-auto bg-red-500 text-xs px-2 py-1 rounded-full hidden">1</span>
+      </a>
+      <a href="#" onclick="showSection('analytics')"
+        class="nav-item block px-4 py-3 rounded-lg hover:bg-indigo-500 transition-all duration-200 flex items-center">
+        <i class="fas fa-chart-bar mr-3"></i>Analytics
+      </a>
+      <a href="#" onclick="showSection('settings')"
+        class="nav-item block px-4 py-3 rounded-lg hover:bg-indigo-500 transition-all duration-200 flex items-center">
+        <i class="fas fa-cog mr-3"></i>Settings
+      </a>
+      <a href="#"
+        class="nav-item block px-4 py-3 rounded-lg hover:bg-red-500 transition-all duration-200 flex items-center mt-4">
+        <i class="fas fa-sign-out-alt mr-3"></i>Logout
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="flex-1 flex flex-col ml-64">
+
+    <!-- Top Bar -->
+    <header class="flex justify-between items-center bg-white px-6 py-4 shadow-lg border-b border-gray-200">
+      <div class="flex items-center space-x-4">
+        <h1 id="pageTitle" class="text-2xl font-bold text-gray-800">Manager Dashboard</h1>
+        <div class="hidden md:flex items-center space-x-2 text-sm text-gray-500">
+          <i class="fas fa-clock"></i>
+          <span id="currentTime"></span>
+        </div>
+      </div>
+      <div class="flex items-center space-x-4">
+        <!-- Search Bar -->
+        <div class="hidden md:block relative">
+          <input type="text" placeholder="Search employees, tasks..."
+            class="w-64 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+          <i class="fas fa-search absolute right-3 top-3 text-gray-400"></i>
+        </div>
+
+        <!-- Notifications -->
+        <div class="relative">
+          <button onclick="showNotifications()"
+            class="relative p-2 text-gray-600 hover:text-indigo-600 transition-colors">
+            <i class="fas fa-bell text-xl"></i>
+            <span id="notifCount"
+              class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center notification-badge">3</span>
+          </button>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="relative">
+          <button onclick="showQuickActions()" class="p-2 text-gray-600 hover:text-indigo-600 transition-colors">
+            <i class="fas fa-plus text-xl"></i>
+          </button>
+        </div>
+
+        <!-- User Profile -->
+        <div class="flex items-center space-x-3">
+          <div class="text-right hidden md:block">
+            <p class="text-sm font-medium text-gray-700">Sarah Johnson</p>
+            <p class="text-xs text-gray-500">Senior Manager</p>
+          </div>
+          <img src="https://i.pravatar.cc/40" class="w-10 h-10 rounded-full border-2 border-indigo-200" />
+          <button onclick="showUserMenu()" class="text-gray-400 hover:text-gray-600">
+            <i class="fas fa-chevron-down"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Sections -->
+    <main class="p-6 flex-1 overflow-auto">
+
+      <!-- Dashboard -->
+      <div id="dashboard" class="section">
+        <!-- Welcome Section -->
+        <div class="bg-gradient-to-r from-indigo-600 to-purple-600 rounded-xl p-6 text-white mb-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-2xl font-bold mb-2">Welcome back, Sarah!</h2>
+              <p class="text-indigo-100">Here's what's happening with your team today.</p>
+            </div>
+            <div class="hidden md:block">
+              <i class="fas fa-chart-line text-6xl opacity-20"></i>
+            </div>
+          </div>
+        </div>
+
+        <!-- Key Metrics -->
+        <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mb-6">
+          <div class="bg-white shadow-lg rounded-xl p-6 hover:shadow-xl transition-shadow">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-gray-500 font-medium text-sm">Total Employees</p>
+                <p class="text-3xl font-bold text-gray-800" id="totalEmployees">0</p>
+                <p class="text-green-600 text-sm mt-1"><i class="fas fa-arrow-up"></i> +0 this month</p>
+              </div>
+              <div class="bg-indigo-100 p-3 rounded-full">
+                <i class="fas fa-users text-indigo-600 text-2xl"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white shadow-lg rounded-xl p-6 hover:shadow-xl transition-shadow">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-gray-500 font-medium text-sm">Pending Tasks</p>
+                <p class="text-3xl font-bold text-gray-800" id="pendingTasks">0</p>
+                <p class="text-orange-600 text-sm mt-1"><i class="fas fa-clock"></i> 0 overdue</p>
+              </div>
+              <div class="bg-orange-100 p-3 rounded-full">
+                <i class="fas fa-hourglass-half text-orange-600 text-2xl"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white shadow-lg rounded-xl p-6 hover:shadow-xl transition-shadow">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-gray-500 font-medium text-sm">Completed Tasks</p>
+                <p class="text-3xl font-bold text-gray-800" id="completedTasks">0</p>
+                <p class="text-green-600 text-sm mt-1"><i class="fas fa-arrow-up"></i> +0 this week</p>
+              </div>
+              <div class="bg-green-100 p-3 rounded-full">
+                <i class="fas fa-check-circle text-green-600 text-2xl"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white shadow-lg rounded-xl p-6 hover:shadow-xl transition-shadow">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-gray-500 font-medium text-sm">Monthly Revenue</p>
+                <p class="text-3xl font-bold text-gray-800" id="totalRevenue">0</p>
+                <p class="text-green-600 text-sm mt-1"><i class="fas fa-arrow-up"></i> +0 % from last month</p>
+              </div>
+              <div class="bg-green-100 p-3 rounded-full">
+                <i class="fas fa-dollar-sign text-green-600 text-2xl"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid gap-6 md:grid-cols-2 mb-6">
+          <div class="bg-white shadow rounded-lg p-4">
+            <h2 class="text-gray-700 font-semibold mb-2">Project Progress</h2>
+            <canvas id="progressChart"></canvas>
+          </div>
+          <div class="bg-white shadow rounded-lg p-4">
+            <h2 class="text-gray-700 font-semibold mb-2">Deadline Risk</h2>
+            <canvas id="deadlineChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Kanban -->
+        <div class="mb-6">
+          <h2 class="text-2xl font-semibold mb-4">Task & Customer Requests</h2>
+          <div id="mainKanban" class="flex gap-4 overflow-x-auto"></div>
+        </div>
+
+        <!-- Employee Task Table -->
+        <div class="bg-white p-4 rounded shadow">
+          <h2 class="text-xl font-semibold mb-2">Employee Task Submissions</h2>
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-gray-200">
+                <th class="p-2 border">Employee</th>
+                <th class="p-2 border">Task</th>
+                <th class="p-2 border">Submitted At</th>
+                <th class="p-2 border">Customer Request</th>
+                <th class="p-2 border">Manager Feedback</th>
+              </tr>
+            </thead>
+            <tbody id="taskTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Employee Management Section -->
+      <div id="employees" class="section hidden">
+        <div class="mb-6 bg-white p-6 rounded-xl shadow-lg">
+          <h2 class="text-2xl font-semibold text-gray-800">Employee Management</h2> <br>
+          <div class="list-of-employees">
+            <div class="titles flex justify-between items-center mb-4">
+              <h2 class="text-2xl font-semibold mb-2">Employee List</h2>
+              <button onclick="addEmployee()"
+                class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors">
+                <i class="fas fa-plus mr-2"></i>Add Employee
+              </button>
+            </div>
+            <ul id="employeeList" class="list-disc list-inside">
+              <!-- Employee items will be populated here -->
+            </ul>
+
+            <table class="w-full text-left border-collapse border border-gray-500 mt-4">
+              <tr class="font-semibold text-blue-600">
+                <th class="border border-gray-500 px-2 py-1">SN</th>
+                <th class="border border-gray-500 px-2 py-1">Names</th>
+                <th class="border border-gray-500 px-2 py-1">Role</th>
+                <th class="border border-gray-500 px-2 py-1">Contact</th>
+                <th class="border border-gray-500 px-2 py-1">Additional</th>
+              </tr>
+              <tr id="employer">
+                <td name="sn"></td>
+                <td name="name"></td>
+                <td name="role"></td>
+                <td name="contact"></td>
+                <td name="additional"></td>
+              </tr>
+            </table>
+
+          </div>
+        </div>
+
+        <!-- Employee Performance Overview -->
+        <div class="grid gap-6 md:grid-cols-3 mb-6">
+          <div class="bg-white shadow-lg rounded-xl p-6">
+            <h3 class="text-lg font-semibold mb-4 text-gray-800">Top Performers</h3>
+            <div class="space-y-3">
+              <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                <div class="flex items-center space-x-3">
+                  <img src="https://i.pravatar.cc/32" class="w-8 h-8 rounded-full" />
+                  <div>
+                    <p class="font-medium text-gray-800">Alice Johnson</p>
+                    <p class="text-sm text-gray-500">Developer</p>
+                  </div>
+                </div>
+                <span class="bg-green-500 text-white px-2 py-1 rounded-full text-xs">98%</span>
+              </div>
+              <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                <div class="flex items-center space-x-3">
+                  <img src="https://i.pravatar.cc/32" class="w-8 h-8 rounded-full" />
+                  <div>
+                    <p class="font-medium text-gray-800">Bob Smith</p>
+                    <p class="text-sm text-gray-500">Designer</p>
+                  </div>
+                </div>
+                <span class="bg-green-500 text-white px-2 py-1 rounded-full text-xs">95%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white shadow-lg rounded-xl p-6">
+            <h3 class="text-lg font-semibold mb-4 text-gray-800">Needs Attention</h3>
+            <div class="space-y-3">
+              <div class="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
+                <div class="flex items-center space-x-3">
+                  <img src="https://i.pravatar.cc/32" class="w-8 h-8 rounded-full" />
+                  <div>
+                    <p class="font-medium text-gray-800">Charlie Brown</p>
+                    <p class="text-sm text-gray-500">Marketing</p>
+                  </div>
+                </div>
+                <span class="bg-orange-500 text-white px-2 py-1 rounded-full text-xs">65%</span>
+              </div>
+              <div class="flex items-center justify-between p-3 bg-red-50 rounded-lg">
+                <div class="flex items-center space-x-3">
+                  <img src="https://i.pravatar.cc/32" class="w-8 h-8 rounded-full" />
+                  <div>
+                    <p class="font-medium text-gray-800">Diana Prince</p>
+                    <p class="text-sm text-gray-500">Sales</p>
+                  </div>
+                </div>
+                <span class="bg-red-500 text-white px-2 py-1 rounded-full text-xs">45%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white shadow-lg rounded-xl p-6">
+            <h3 class="text-lg font-semibold mb-4 text-gray-800">Recent Activity</h3>
+            <div class="space-y-3">
+              <div class="flex items-center space-x-3 p-2">
+                <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                <p class="text-sm text-gray-600">Alice completed project Alpha</p>
+              </div>
+              <div class="flex items-center space-x-3 p-2">
+                <div class="w-2 h-2 bg-blue-500 rounded-full"></div>
+                <p class="text-sm text-gray-600">Bob submitted design review</p>
+              </div>
+              <div class="flex items-center space-x-3 p-2">
+                <div class="w-2 h-2 bg-orange-500 rounded-full"></div>
+                <p class="text-sm text-gray-600">Charlie needs help with campaign</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Employee Task Submissions Table -->
+        <div class="bg-white shadow-lg rounded-xl overflow-hidden">
+          <div class="px-6 py-4 border-b border-gray-200">
+            <h3 class="text-lg font-semibold text-gray-800">Employee Task Submissions</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Employee
+                  </th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Task</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Submitted
+                  </th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="taskTableBody" class="bg-white divide-y divide-gray-200">
+                <!-- Dynamic content will be inserted here -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Private Messaging Section -->
+      <div id="messaging" class="section hidden">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-semibold text-gray-800">Private Communication</h2>
+          <button onclick="composeMessage()"
+            class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors">
+            <i class="fas fa-plus mr-2"></i>New Message
+          </button>
+        </div>
+
+        <div class="grid gap-6 lg:grid-cols-3">
+          <!-- Message List -->
+          <div class="lg:col-span-1">
+            <div class="bg-white shadow-lg rounded-xl overflow-hidden">
+              <div class="px-4 py-3 border-b border-gray-200 bg-gray-50">
+                <h3 class="font-semibold text-gray-800">Conversations</h3>
+                 <form action="" method="post" class="flex items-center gap-2 mt-2">
+                  <input 
+                     type="search" 
+                     placeholder="Search..." 
+                     class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                   />
+                   <button 
+                     type="submit" 
+                     class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors"
+                   >
+                     Search
+                   </button>
+                 </form>
+
+              </div>
+              <div class="max-h-96 overflow-y-auto">
+                <div class="p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer"
+                  onclick="selectConversation('alice')">
+                  <div class="flex items-center space-x-3">
+                    <img src="https://i.pravatar.cc/40" class="w-10 h-10 rounded-full" />
+                    <div class="flex-1">
+                      <div class="flex justify-between items-start">
+                        <p class="font-medium text-gray-800">Alice Johnson</p>
+                        <span class="text-xs text-gray-500">2m ago</span>
+                      </div>
+                      <p class="text-sm text-gray-600 truncate">Can we discuss the new project requirements?</p>
+                    </div>
+                    <span class="w-2 h-2 bg-indigo-500 rounded-full"></span>
+                  </div>
+                </div>
+                <div class="p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer"
+                  onclick="selectConversation('bob')">
+                  <div class="flex items-center space-x-3">
+                    <img src="https://i.pravatar.cc/40" class="w-10 h-10 rounded-full" />
+                    <div class="flex-1">
+                      <div class="flex justify-between items-start">
+                        <p class="font-medium text-gray-800">Bob Smith</p>
+                        <span class="text-xs text-gray-500">1h ago</span>
+                      </div>
+                      <p class="text-sm text-gray-600 truncate">Design mockups are ready for review</p>
+                    </div>
+                  </div>
+                </div>
+                <div class="p-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer"
+                  onclick="selectConversation('charlie')">
+                  <div class="flex items-center space-x-3">
+                    <img src="https://i.pravatar.cc/40" class="w-10 h-10 rounded-full" />
+                    <div class="flex-1">
+                      <div class="flex justify-between items-start">
+                        <p class="font-medium text-gray-800">Charlie Brown</p>
+                        <span class="text-xs text-gray-500">3h ago</span>
+                      </div>
+                      <p class="text-sm text-gray-600 truncate">Need help with the marketing campaign</p>
+                    </div>
+                    <span class="w-2 h-2 bg-red-500 rounded-full"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Chat Area -->
+          <div class="lg:col-span-2">
+            <div class="bg-white shadow-lg rounded-xl overflow-hidden">
+              <div class="px-4 py-3 border-b border-gray-200 bg-gray-50">
+                <div class="flex items-center space-x-3">
+                  <img src="https://i.pravatar.cc/40" class="w-8 h-8 rounded-full" />
+                  <div>
+                    <p class="font-medium text-gray-800" id="chatUserName">Select a conversation</p>
+                    <p class="text-xs text-gray-500" id="chatUserStatus">Click on a conversation to start messaging</p>
+                  </div>
+                </div>
+              </div>
+              <div id="chatMessages" class="h-64 overflow-y-auto p-4 space-y-4">
+                <div class="text-center text-gray-500 py-8">
+                  <i class="fas fa-comments text-4xl mb-2"></i>
+                  <p>Select a conversation to start messaging</p>
+                </div>
+              </div>
+              <div class="px-4 py-3 border-t border-gray-200">
+                <div class="flex space-x-2">
+                  <input type="text" id="messageInput" placeholder="Type your message..."
+                    class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                    disabled>
+                  <button onclick="sendMessage()"
+                    class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors"
+                    disabled>
+                    <i class="fas fa-paper-plane"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Customer Requests Section -->
+      <div id="customers" class="section hidden">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-semibold text-gray-800">Customer Request Management</h2>
+          <div class="flex space-x-2">
+            <button onclick="filterRequests('all')"
+              class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors">All</button>
+            <button onclick="filterRequests('pending')"
+              class="bg-orange-500 text-white px-4 py-2 rounded-lg hover:bg-orange-600 transition-colors">Pending</button>
+            <button onclick="filterRequests('in-progress')"
+              class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors">In
+              Progress</button>
+          </div>
+        </div>
+
+        <!-- Customer Request Cards -->
+        <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div class="bg-white shadow-lg rounded-xl p-6 border-l-4 border-red-500">
+            <div class="flex justify-between items-start mb-4">
+              <div>
+                <h3 class="font-semibold text-gray-800">Website Redesign</h3>
+                <p class="text-sm text-gray-500">Acme Corp</p>
+              </div>
+              <span class="bg-red-100 text-red-800 px-2 py-1 rounded-full text-xs">High Priority</span>
+            </div>
+            <p class="text-gray-600 text-sm mb-4">Complete overhaul of company website with modern design and improved
+              UX.</p>
+            <div class="flex justify-between items-center">
+              <span class="text-xs text-gray-500">Due: Dec 15, 2024</span>
+              <button onclick="assignRequest('website-redesign')"
+                class="bg-indigo-600 text-white px-3 py-1 rounded text-sm hover:bg-indigo-700">Assign</button>
+            </div>
+          </div>
+
+          <div class="bg-white shadow-lg rounded-xl p-6 border-l-4 border-orange-500">
+            <div class="flex justify-between items-start mb-4">
+              <div>
+                <h3 class="font-semibold text-gray-800">Mobile App Development</h3>
+                <p class="text-sm text-gray-500">TechStart Inc</p>
+              </div>
+              <span class="bg-orange-100 text-orange-800 px-2 py-1 rounded-full text-xs">Medium Priority</span>
+            </div>
+            <p class="text-gray-600 text-sm mb-4">iOS and Android app for customer management system.</p>
+            <div class="flex justify-between items-center">
+              <span class="text-xs text-gray-500">Due: Jan 20, 2025</span>
+              <button onclick="assignRequest('mobile-app')"
+                class="bg-indigo-600 text-white px-3 py-1 rounded text-sm hover:bg-indigo-700">Assign</button>
+            </div>
+          </div>
+
+          <div class="bg-white shadow-lg rounded-xl p-6 border-l-4 border-green-500">
+            <div class="flex justify-between items-start mb-4">
+              <div>
+                <h3 class="font-semibold text-gray-800">E-commerce Integration</h3>
+                <p class="text-sm text-gray-500">Retail Plus</p>
+              </div>
+              <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">In Progress</span>
+            </div>
+            <p class="text-gray-600 text-sm mb-4">Integration of payment gateway and inventory management.</p>
+            <div class="flex justify-between items-center">
+              <span class="text-xs text-gray-500">Assigned to: Alice Johnson</span>
+              <button onclick="viewProgress('ecommerce')"
+                class="bg-green-600 text-white px-3 py-1 rounded text-sm hover:bg-green-700">View Progress</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Customer Request Details Table -->
+        <div class="mt-8 bg-white shadow-lg rounded-xl overflow-hidden">
+          <div class="px-6 py-4 border-b border-gray-200">
+            <h3 class="text-lg font-semibold text-gray-800">All Customer Requests</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full">
+              <thead class="bg-gray-50">
+                <tr>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Customer
+                  </th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Request
+                  </th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Priority
+                  </th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Assigned To
+                  </th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Due Date
+                  </th>
+                  <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody id="customerRequestsTable" class="bg-white divide-y divide-gray-200">
+                <!-- Dynamic content will be inserted here -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Investor Dashboard Section -->
+      <div id="investors" class="section hidden">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-semibold text-gray-800">Investor Dashboard</h2>
+          <button onclick="generateInvestorReport()"
+            class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors">
+            <i class="fas fa-download mr-2"></i>Generate Report
+          </button>
+        </div>
+
+        <!-- Financial Overview -->
+        <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mb-6">
+          <div class="bg-white shadow-lg rounded-xl p-6">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-gray-500 font-medium text-sm">Total Revenue</p>
+                <p class="text-3xl font-bold text-gray-800">0</p>
+                <p class="text-green-600 text-sm mt-1"><i class="fas fa-arrow-up"></i> +18% YoY</p>
+              </div>
+              <div class="bg-green-100 p-3 rounded-full">
+                <i class="fas fa-dollar-sign text-green-600 text-2xl"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white shadow-lg rounded-xl p-6">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-gray-500 font-medium text-sm">Monthly Recurring Revenue</p>
+                <p class="text-3xl font-bold text-gray-800">0</p>
+                <p class="text-green-600 text-sm mt-1"><i class="fas fa-arrow-up"></i> +12% MoM</p>
+              </div>
+              <div class="bg-blue-100 p-3 rounded-full">
+                <i class="fas fa-chart-line text-blue-600 text-2xl"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white shadow-lg rounded-xl p-6">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-gray-500 font-medium text-sm">Customer Acquisition Cost</p>
+                <p class="text-3xl font-bold text-gray-800">$45</p>
+                <p class="text-green-600 text-sm mt-1"><i class="fas fa-arrow-down"></i> -8% MoM</p>
+              </div>
+              <div class="bg-purple-100 p-3 rounded-full">
+                <i class="fas fa-users text-purple-600 text-2xl"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white shadow-lg rounded-xl p-6">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-gray-500 font-medium text-sm">Customer Lifetime Value</p>
+                <p class="text-3xl font-bold text-gray-800">$1,250</p>
+                <p class="text-green-600 text-sm mt-1"><i class="fas fa-arrow-up"></i> +15% MoM</p>
+              </div>
+              <div class="bg-orange-100 p-3 rounded-full">
+                <i class="fas fa-heart text-orange-600 text-2xl"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts and Analytics -->
+        <div class="grid gap-6 lg:grid-cols-2 mb-6">
+          <div class="bg-white shadow-lg rounded-xl p-6">
+            <h3 class="text-lg font-semibold mb-4 text-gray-800">Revenue Growth</h3>
+            <canvas id="revenueChart"></canvas>
+          </div>
+          <div class="bg-white shadow-lg rounded-xl p-6">
+            <h3 class="text-lg font-semibold mb-4 text-gray-800">Customer Metrics</h3>
+            <canvas id="customerChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Investment Portfolio -->
+        <div class="bg-white shadow-lg rounded-xl p-6">
+          <h3 class="text-lg font-semibold mb-4 text-gray-800">Investment Portfolio</h3>
+          <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <div class="border border-gray-200 rounded-lg p-4">
+              <div class="flex justify-between items-start mb-2">
+                <h4 class="font-medium text-gray-800">Series A Funding</h4>
+                <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">Completed</span>
+              </div>
+              <p class="text-2xl font-bold text-gray-800">$1.5M</p>
+              <p class="text-sm text-gray-500">Q2 2024</p>
+            </div>
+            <div class="border border-gray-200 rounded-lg p-4">
+              <div class="flex justify-between items-start mb-2">
+                <h4 class="font-medium text-gray-800">Angel Investment</h4>
+                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs">Active</span>
+              </div>
+              <p class="text-2xl font-bold text-gray-800">$500K</p>
+              <p class="text-sm text-gray-500">Q1 2024</p>
+            </div>
+            <div class="border border-gray-200 rounded-lg p-4">
+              <div class="flex justify-between items-start mb-2">
+                <h4 class="font-medium text-gray-800">Series B (Planned)</h4>
+                <span class="bg-orange-100 text-orange-800 px-2 py-1 rounded-full text-xs">Planning</span>
+              </div>
+              <p class="text-2xl font-bold text-gray-800">$3M</p>
+              <p class="text-sm text-gray-500">Q2 2025</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Meetings Section -->
+      <div id="meetings" class="section hidden">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-semibold text-gray-800">Meeting Management</h2>
+          <button onclick="scheduleMeeting()"
+            class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors">
+            <i class="fas fa-plus mr-2"></i>Schedule Meeting
+          </button>
+        </div>
+                 <!-- Today's Meetings -->
+<div id="meetingsList" class="bg-white shadow-lg rounded-xl p-6 mb-6">
+  <h3 class="text-lg font-semibold mb-4 text-gray-800">Today's Meetings</h3>
+  <div class="space-y-4">
+    <!-- Meeting 1 -->
+    <div class="flex items-center justify-between p-4 bg-blue-50 rounded-lg">
+      <div class="flex items-center space-x-4">
+        <div class="bg-blue-500 text-white p-2 rounded-lg">
+          <i class="fas fa-video"></i>
+        </div>
+        <div>
+          <h4 class="font-medium text-gray-800">Team Standup</h4>
+          <p class="text-sm text-gray-600">Daily sync with development team</p>
+        </div>
+      </div>
+      <div class="text-right">
+        <p class="text-sm font-medium text-gray-800">9:00 AM</p>
+        <button onclick="joinMeeting('Team Standup')"
+          class="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">Join</button>
+      </div>
+    </div>
+
+    <!-- Meeting 2 -->
+    <div class="flex items-center justify-between p-4 bg-green-50 rounded-lg">
+      <div class="flex items-center space-x-4">
+        <div class="bg-green-500 text-white p-2 rounded-lg">
+          <i class="fas fa-users"></i>
+        </div>
+        <div>
+          <h4 class="font-medium text-gray-800">Client Presentation</h4>
+          <p class="text-sm text-gray-600">Q4 results presentation to Acme Corp</p>
+        </div>
+      </div>
+      <div class="text-right">
+        <p class="text-sm font-medium text-gray-800">2:00 PM</p>
+        <button onclick="joinMeeting('Client Presentation')"
+          class="bg-green-600 text-white px-3 py-1 rounded text-sm hover:bg-green-700">Join</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Meeting Tab -->
+<div id="meetingTab" class="hidden fixed inset-0 bg-gray-900 flex flex-col">
+  <!-- Header -->
+  <div class="p-4 bg-gray-800 text-white flex justify-between items-center">
+    <h2 id="meetingTitle" class="text-lg font-semibold">Meeting</h2>
+    <button onclick="leaveMeeting()" class="bg-red-600 px-3 py-1 rounded hover:bg-red-700">Leave</button>
+  </div>
+
+  <!-- Video -->
+  <div class="flex-1 flex items-center justify-center">
+    <video id="meetingVideo" autoplay muted playsinline class="rounded-lg shadow-lg max-h-[80vh]"></video>
+  </div>
+
+  <!-- Controls -->
+  <div class="p-4 bg-gray-800 text-center space-x-4">
+    <button id="muteBtn" onclick="toggleAudio()" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700">Mute</button>
+    <button id="videoBtn" onclick="toggleVideo()" class="bg-gray-600 text-white px-4 py-2 rounded hover:bg-gray-700">Stop Video</button>
+  </div>
+</div>
+
+<script>
+let localStream;
+
+async function joinMeeting(title) {
+  document.getElementById("meetingsList").classList.add("hidden");
+  document.getElementById("meetingTab").classList.remove("hidden");
+  document.getElementById("meetingTitle").innerText = title;
+
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    const videoElement = document.getElementById("meetingVideo");
+    videoElement.srcObject = localStream;
+    try { await videoElement.play(); } catch (e) {}
+  } catch (err) {
+    alert("Could not access camera/microphone!");
+    console.error(err);
+  }
+}
+
+function leaveMeeting() {
+  if (localStream) {
+    localStream.getTracks().forEach(track => track.stop());
+  }
+  document.getElementById("meetingTab").classList.add("hidden");
+  document.getElementById("meetingsList").classList.remove("hidden");
+}
+
+function toggleAudio() {
+  if (!localStream) return;
+  const audioTrack = localStream.getAudioTracks()[0];
+  audioTrack.enabled = !audioTrack.enabled;
+  document.getElementById("muteBtn").innerText = audioTrack.enabled ? "Mute" : "Unmute";
+}
+
+function toggleVideo() {
+  if (!localStream) return;
+  const videoTrack = localStream.getVideoTracks()[0];
+  videoTrack.enabled = !videoTrack.enabled;
+  document.getElementById("videoBtn").innerText = videoTrack.enabled ? "Stop Video" : "Start Video";
+}
+</script>
+
+        <!-- Meeting Calendar -->
+        <div class="grid gap-6 lg:grid-cols-2">
+          <div class="bg-white shadow-lg rounded-xl p-6">
+            <h3 class="text-lg font-semibold mb-4 text-gray-800">Upcoming Meetings</h3>
+            <div class="space-y-3">
+              <div class="flex items-center justify-between p-3 border border-gray-200 rounded-lg">
+                <div>
+                  <h4 class="font-medium text-gray-800">Weekly Review</h4>
+                  <p class="text-sm text-gray-600">Tomorrow, 10:00 AM</p>
+                </div>
+                <button onclick="editMeeting('weekly')" class="text-indigo-600 hover:text-indigo-800">
+                  <i class="fas fa-edit"></i>
+                </button>
+              </div>
+              <div class="flex items-center justify-between p-3 border border-gray-200 rounded-lg">
+                <div>
+                  <h4 class="font-medium text-gray-800">Board Meeting</h4>
+                  <p class="text-sm text-gray-600">Friday, 3:00 PM</p>
+                </div>
+                <button onclick="editMeeting('board')" class="text-indigo-600 hover:text-indigo-800">
+                  <i class="fas fa-edit"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white shadow-lg rounded-xl p-6">
+            <h3 class="text-lg font-semibold mb-4 text-gray-800">Meeting Analytics</h3>
+            <div class="space-y-4">
+              <div class="flex justify-between items-center">
+                <span class="text-gray-600">This Week</span>
+                <span class="font-medium text-gray-800">12 meetings</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-gray-600">Average Duration</span>
+                <span class="font-medium text-gray-800">45 minutes</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-gray-600">Attendance Rate</span>
+                <span class="font-medium text-green-600">94%</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <span class="text-gray-600">Productivity Score</span>
+                <span class="font-medium text-blue-600">8.7/10</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Analytics Section -->
+      <div id="analytics" class="section hidden">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-semibold text-gray-800">Advanced Analytics</h2>
+          <div class="flex space-x-2">
+            <select class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+              <option>Last 7 days</option>
+              <option>Last 30 days</option>
+              <option>Last 3 months</option>
+              <option>Last year</option>
+            </select>
+            <button onclick="exportAnalytics()"
+              class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors">
+              <i class="fas fa-download mr-2"></i>Export
+            </button>
+          </div>
+        </div>
+
+        <!-- Performance Metrics -->
+        <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-4 mb-6">
+          <div class="bg-white shadow-lg rounded-xl p-6">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-gray-500 font-medium text-sm">Team Productivity</p>
+                <p class="text-3xl font-bold text-gray-800">87%</p>
+                <p class="text-green-600 text-sm mt-1"><i class="fas fa-arrow-up"></i> +5% this week</p>
+              </div>
+              <div class="bg-green-100 p-3 rounded-full">
+                <i class="fas fa-chart-bar text-green-600 text-2xl"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white shadow-lg rounded-xl p-6">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-gray-500 font-medium text-sm">Project Completion Rate</p>
+                <p class="text-3xl font-bold text-gray-800">92%</p>
+                <p class="text-green-600 text-sm mt-1"><i class="fas fa-arrow-up"></i> +3% this month</p>
+              </div>
+              <div class="bg-blue-100 p-3 rounded-full">
+                <i class="fas fa-tasks text-blue-600 text-2xl"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white shadow-lg rounded-xl p-6">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-gray-500 font-medium text-sm">Customer Satisfaction</p>
+                <p class="text-3xl font-bold text-gray-800">4.8/5</p>
+                <p class="text-green-600 text-sm mt-1"><i class="fas fa-arrow-up"></i> +0.2 this quarter</p>
+              </div>
+              <div class="bg-purple-100 p-3 rounded-full">
+                <i class="fas fa-star text-purple-600 text-2xl"></i>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white shadow-lg rounded-xl p-6">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-gray-500 font-medium text-sm">Employee Retention</p>
+                <p class="text-3xl font-bold text-gray-800">96%</p>
+                <p class="text-green-600 text-sm mt-1"><i class="fas fa-arrow-up"></i> +2% this year</p>
+              </div>
+              <div class="bg-orange-100 p-3 rounded-full">
+                <i class="fas fa-users text-orange-600 text-2xl"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Detailed Analytics Charts -->
+        <div class="grid gap-6 lg:grid-cols-2 mb-6">
+          <div class="bg-white shadow-lg rounded-xl p-6">
+            <h3 class="text-lg font-semibold mb-4 text-gray-800">Team Performance Trends</h3>
+            <canvas id="performanceChart"></canvas>
+          </div>
+          <div class="bg-white shadow-lg rounded-xl p-6">
+            <h3 class="text-lg font-semibold mb-4 text-gray-800">Project Timeline Analysis</h3>
+            <canvas id="timelineChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Department Performance -->
+        <div class="bg-white shadow-lg rounded-xl p-6">
+          <h3 class="text-lg font-semibold mb-4 text-gray-800">Department Performance</h3>
+          <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div class="text-center p-4 border border-gray-200 rounded-lg">
+              <h4 class="font-medium text-gray-800 mb-2">Development</h4>
+              <div class="text-2xl font-bold text-green-600 mb-1">94%</div>
+              <div class="w-full bg-gray-200 rounded-full h-2">
+                <div class="bg-green-500 h-2 rounded-full" style="width: 94%"></div>
+              </div>
+            </div>
+            <div class="text-center p-4 border border-gray-200 rounded-lg">
+              <h4 class="font-medium text-gray-800 mb-2">Design</h4>
+              <div class="text-2xl font-bold text-blue-600 mb-1">89%</div>
+              <div class="w-full bg-gray-200 rounded-full h-2">
+                <div class="bg-blue-500 h-2 rounded-full" style="width: 89%"></div>
+              </div>
+            </div>
+            <div class="text-center p-4 border border-gray-200 rounded-lg">
+              <h4 class="font-medium text-gray-800 mb-2">Marketing</h4>
+              <div class="text-2xl font-bold text-purple-600 mb-1">82%</div>
+              <div class="w-full bg-gray-200 rounded-full h-2">
+                <div class="bg-purple-500 h-2 rounded-full" style="width: 82%"></div>
+              </div>
+            </div>
+            <div class="text-center p-4 border border-gray-200 rounded-lg">
+              <h4 class="font-medium text-gray-800 mb-2">Sales</h4>
+              <div class="text-2xl font-bold text-orange-600 mb-1">78%</div>
+              <div class="w-full bg-gray-200 rounded-full h-2">
+                <div class="bg-orange-500 h-2 rounded-full" style="width: 78%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings Section -->
+      <div id="settings" class="section hidden">
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-semibold text-gray-800">System Settings</h2>
+          <button onclick="saveSettings()"
+            class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition-colors">
+            <i class="fas fa-save mr-2"></i>Save Settings
+          </button>
+        </div>
+
+        <div class="grid gap-6 lg:grid-cols-2">
+          <!-- General Settings -->
+          <div class="bg-white shadow-lg rounded-xl p-6">
+            <h3 class="text-lg font-semibold mb-4 text-gray-800">General Settings</h3>
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <label class="font-medium text-gray-700">Dark Mode</label>
+                  <p class="text-sm text-gray-500">Switch to dark theme</p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" id="darkModeToggle" class="sr-only peer">
+                  <div
+                    class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600">
+                  </div>
+                </label>
+              </div>
+
+              <div class="flex items-center justify-between">
+                <div>
+                  <label class="font-medium text-gray-700">Email Notifications</label>
+                  <p class="text-sm text-gray-500">Receive email alerts</p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" id="emailNotifications" class="sr-only peer" checked>
+                  <div
+                    class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600">
+                  </div>
+                </label>
+              </div>
+
+              <div class="flex items-center justify-between">
+                <div>
+                  <label class="font-medium text-gray-700">Auto-refresh Data</label>
+                  <p class="text-sm text-gray-500">Automatically refresh dashboard data</p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" id="autoRefresh" class="sr-only peer" checked>
+                  <div
+                    class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600">
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Notification Settings -->
+          <div class="bg-white shadow-lg rounded-xl p-6">
+            <h3 class="text-lg font-semibold mb-4 text-gray-800">Notification Preferences</h3>
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <label class="font-medium text-gray-700">Task Assignments</label>
+                  <p class="text-sm text-gray-500">Notify when tasks are assigned</p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" id="taskNotifications" class="sr-only peer" checked>
+                  <div
+                    class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600">
+                  </div>
+                </label>
+              </div>
+
+              <div class="flex items-center justify-between">
+                <div>
+                  <label class="font-medium text-gray-700">Meeting Reminders</label>
+                  <p class="text-sm text-gray-500">Remind before meetings</p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" id="meetingReminders" class="sr-only peer" checked>
+                  <div
+                    class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600">
+                  </div>
+                </label>
+              </div>
+
+              <div class="flex items-center justify-between">
+                <div>
+                  <label class="font-medium text-gray-700">Deadline Alerts</label>
+                  <p class="text-sm text-gray-500">Alert for upcoming deadlines</p>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" id="deadlineAlerts" class="sr-only peer" checked>
+                  <div
+                    class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600">
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- User Profile Settings -->
+        <div class="mt-6 bg-white shadow-lg rounded-xl p-6">
+          <h3 class="text-lg font-semibold mb-4 text-gray-800">Profile Settings</h3>
+          <div class="grid gap-4 md:grid-cols-2">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Full Name</label>
+              <input type="text" value="Sarah Johnson"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+              <input type="email" value="sarah.johnson@company.com"
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Department</label>
+              <select
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                <option>Management</option>
+                <option>Development</option>
+                <option>Design</option>
+                <option>Marketing</option>
+                <option>Sales</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Time Zone</label>
+              <select
+                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                <option>UTC-8 (Pacific)</option>
+                <option>UTC-5 (Eastern)</option>
+                <option>UTC+0 (GMT)</option>
+                <option>UTC+1 (CET)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    // Global Variables
+    let currentUser = 'alice';
+    let notifications = [];
+    let messages = {
+      alice: [
+        { sender: 'alice', text: 'Can we discuss the new project requirements?', time: '2m ago', type: 'received' },
+        { sender: 'manager', text: 'Sure, let\'s schedule a meeting for tomorrow at 2 PM', time: '1m ago', type: 'sent' }
+      ],
+      bob: [
+        { sender: 'bob', text: 'Design mockups are ready for review', time: '1h ago', type: 'received' },
+        { sender: 'manager', text: 'Great! I\'ll review them this afternoon', time: '45m ago', type: 'sent' }
+      ],
+      charlie: [
+        { sender: 'charlie', text: 'Need help with the marketing campaign', time: '3h ago', type: 'received' }
+      ]
+    };
+
+    // Initialize Dashboard
+    document.addEventListener('DOMContentLoaded', function () {
+      updateTime();
+      setInterval(updateTime, 1000);
+      initializeCharts();
+      populateTaskTable();
+      populateCustomerRequests();
+      showSection('dashboard');
+    });
+
+    // Section Switching
+    function showSection(id) {
+      document.querySelectorAll('.section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+
+      // Update page title
+      const titles = {
+        dashboard: 'Manager Dashboard',
+        employees: 'Employee Reports',
+        messaging: 'Private Messages',
+        customers: 'Customer Requests',
+        investors: 'Investor Dashboard',
+        meetings: 'Meeting Management',
+        analytics: 'Advanced Analytics',
+        settings: 'System Settings'
+      };
+      document.getElementById('pageTitle').textContent = titles[id] || 'Manager Dashboard';
+    }
+
+    // Time Update
+    function updateTime() {
+      const now = new Date();
+      document.getElementById('currentTime').textContent = now.toLocaleTimeString();
+    }
+
+    // Charts Initialization
+    function initializeCharts() {
+      // Progress Chart
+      const progressCtx = document.getElementById('progressChart').getContext('2d');
+      new Chart(progressCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Completed', 'In Progress', 'Pending'],
+          datasets: [{
+            data: [76, 18, 6],
+            backgroundColor: ['#10b981', '#3b82f6', '#f59e0b'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { position: 'bottom' }
+          }
+        }
+      });
+
+      // Deadline Chart
+      const deadlineCtx = document.getElementById('deadlineChart').getContext('2d');
+      new Chart(deadlineCtx, {
+        type: 'bar',
+        data: {
+          labels: ['Project Alpha', 'Project Beta', 'Project Gamma', 'Project Delta'],
+          datasets: [{
+            label: 'Days to Deadline',
+            data: [5, 12, 3, 7],
+            backgroundColor: '#4f46e5'
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      // Revenue Chart
+      const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+      new Chart(revenueCtx, {
+        type: 'line',
+        data: {
+          labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+          datasets: [{
+            label: 'Revenue ($K)',
+            data: [180, 195, 210, 225, 240, 255],
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      // Customer Chart
+      const customerCtx = document.getElementById('customerChart').getContext('2d');
+      new Chart(customerCtx, {
+        type: 'bar',
+        data: {
+          labels: ['New', 'Active', 'Churned', 'Retained'],
+          datasets: [{
+            data: [45, 120, 8, 112],
+            backgroundColor: ['#3b82f6', '#10b981', '#ef4444', '#8b5cf6']
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      // Performance Chart
+      const performanceCtx = document.getElementById('performanceChart').getContext('2d');
+      new Chart(performanceCtx, {
+        type: 'line',
+        data: {
+          labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+          datasets: [{
+            label: 'Productivity',
+            data: [85, 87, 89, 87],
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+            tension: 0.4
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      // Timeline Chart
+      const timelineCtx = document.getElementById('timelineChart').getContext('2d');
+      new Chart(timelineCtx, {
+        type: 'bar',
+        data: {
+          labels: ['On Time', 'Delayed', 'Early'],
+          datasets: [{
+            data: [15, 3, 2],
+            backgroundColor: ['#10b981', '#f59e0b', '#3b82f6']
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    // Employee Management
+    function refreshEmployeeData() {
+      showNotification('Employee data refreshed successfully!', 'success');
+    }
+
+    function populateTaskTable() {
+      const taskTableBody = document.getElementById('taskTableBody');
+      const sampleData = [
+        { employee: 'Alice Johnson', task: 'Design Logo', submitted: '2 hours ago', status: 'Pending', actions: 'Review' },
+        { employee: 'Bob Smith', task: 'Setup Database', submitted: '1 day ago', status: 'Completed', actions: 'Approved' },
+        { employee: 'Charlie Brown', task: 'Marketing Campaign', submitted: '3 hours ago', status: 'In Progress', actions: 'Monitor' },
+        { employee: 'Diana Prince', task: 'Sales Report', submitted: '5 hours ago', status: 'Pending', actions: 'Review' }
+      ];
+
+      sampleData.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+      <td class="px-6 py-4 whitespace-nowrap">
+        <div class="flex items-center">
+          <img src="https://i.pravatar.cc/32" class="w-8 h-8 rounded-full mr-3">
+          <div>
+            <div class="text-sm font-medium text-gray-900">${row.employee}</div>
+            <div class="text-sm text-gray-500">Developer</div>
+          </div>
+        </div>
+      </td>
+      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${row.task}</td>
+      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${row.submitted}</td>
+      <td class="px-6 py-4 whitespace-nowrap">
+        <span class="px-2 py-1 text-xs font-semibold rounded-full ${getStatusClass(row.status)}">${row.status}</span>
+      </td>
+      <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+        <button onclick="reviewTask('${row.task}')" class="text-indigo-600 hover:text-indigo-900">${row.actions}</button>
+      </td>
+    `;
+        taskTableBody.appendChild(tr);
+      });
+    }
+
+    function getStatusClass(status) {
+      const classes = {
+        'Pending': 'bg-yellow-100 text-yellow-800',
+        'Completed': 'bg-green-100 text-green-800',
+        'In Progress': 'bg-blue-100 text-blue-800'
+      };
+      return classes[status] || 'bg-gray-100 text-gray-800';
+    }
+
+    // Kanban Board
+
+    // Messaging System
+    function selectConversation(user) {
+      currentUser = user;
+      const userNames = {
+        alice: 'Alice Johnson',
+        bob: 'Bob Smith',
+        charlie: 'Charlie Brown'
+      };
+
+      document.getElementById('chatUserName').textContent = userNames[user];
+      document.getElementById('chatUserStatus').textContent = 'Online';
+      document.getElementById('messageInput').disabled = false;
+      document.querySelector('button[onclick="sendMessage()"]').disabled = false;
+
+      renderMessages(user);
+    }
+
+    function renderMessages(user) {
+      const chatMessages = document.getElementById('chatMessages');
+      chatMessages.innerHTML = '';
+
+      if (messages[user]) {
+        messages[user].forEach(msg => {
+          const div = document.createElement('div');
+          div.className = `flex ${msg.type === 'sent' ? 'justify-end' : 'justify-start'}`;
+          div.innerHTML = `
+        <div class="max-w-xs lg:max-w-md px-4 py-2 rounded-lg ${msg.type === 'sent' ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-800'}">
+          <p class="text-sm">${msg.text}</p>
+          <p class="text-xs mt-1 opacity-75">${msg.time}</p>
+        </div>
+      `;
+          chatMessages.appendChild(div);
+        });
+      }
+
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function sendMessage() {
+      const input = document.getElementById('messageInput');
+      const message = input.value.trim();
+
+      if (message && currentUser) {
+        const newMessage = {
+          sender: 'manager',
+          text: message,
+          time: 'now',
+          type: 'sent'
+        };
+
+        if (!messages[currentUser]) messages[currentUser] = [];
+        messages[currentUser].push(newMessage);
+
+        input.value = '';
+        renderMessages(currentUser);
+
+        // Simulate response
+        setTimeout(() => {
+          const responses = {
+            alice: ['Thanks for the update!', 'I\'ll get started on that right away.', 'Perfect, let me know if you need anything else.'],
+            bob: ['Got it!', 'I\'ll have that ready by tomorrow.', 'Sounds good to me.'],
+            charlie: ['I need more details on this.', 'Can we discuss this in person?', 'I\'m not sure about this approach.']
+          };
+
+          const response = responses[currentUser][Math.floor(Math.random() * responses[currentUser].length)];
+          const responseMessage = {
+            sender: currentUser,
+            text: response,
+            time: 'now',
+            type: 'received'
+          };
+
+          messages[currentUser].push(responseMessage);
+          renderMessages(currentUser);
+        }, 1000);
+      }
+    }
+
+    function composeMessage() {
+      const recipient = prompt('Enter employee name:');
+      if (recipient) {
+        selectConversation(recipient.toLowerCase().replace(' ', ''));
+      }
+    }
+
+    // Notifications System
+    function showNotifications() {
+      const notificationList = [
+        'New task assigned to Alice Johnson',
+        'Meeting reminder: Team standup in 15 minutes',
+        'Customer request from Acme Corp needs attention',
+        'Bob Smith completed the database setup',
+        'Weekly report is ready for review'
+      ];
+
+      if (notificationList.length === 0) {
+        alert('No notifications');
+        return;
+      }
+
+      const message = notificationList.join('\n');
+      alert('Notifications:\n\n' + message);
+      document.getElementById('notifCount').textContent = '0';
+      document.getElementById('notifCount').style.display = 'none';
+    }
+
+    function showNotification(message, type = 'info') {
+      const notification = document.createElement('div');
+      notification.className = `fixed top-4 right-4 p-4 rounded-lg shadow-lg z-50 slide-in ${type === 'success' ? 'bg-green-500 text-white' :
+          type === 'error' ? 'bg-red-500 text-white' :
+            type === 'warning' ? 'bg-yellow-500 text-white' :
+              'bg-blue-500 text-white'
+        }`;
+      notification.textContent = message;
+
+      document.body.appendChild(notification);
+
+      setTimeout(() => {
+        notification.remove();
+      }, 3000);
+    }
+
+    // Customer Request Management
+    function filterRequests(filter) {
+      showNotification(`Filtering requests by: ${filter}`, 'info');
+    }
+
+    function assignRequest(requestId) {
+      const employee = prompt('Assign to which employee?');
+      if (employee) {
+        showNotification(`Request ${requestId} assigned to ${employee}`, 'success');
+      }
+    }
+
+    function viewProgress(requestId) {
+      showNotification(`Viewing progress for ${requestId}`, 'info');
+    }
+
+    function populateCustomerRequests() {
+      const tableBody = document.getElementById('customerRequestsTable');
+      const sampleData = [
+        { customer: 'Acme Corp', request: 'Website Redesign', priority: 'High', status: 'Pending', assigned: '-', due: 'Dec 15, 2024' },
+        { customer: 'TechStart Inc', request: 'Mobile App', priority: 'Medium', status: 'In Progress', assigned: 'Alice Johnson', due: 'Jan 20, 2025' },
+        { customer: 'Retail Plus', request: 'E-commerce Integration', priority: 'Low', status: 'Completed', assigned: 'Bob Smith', due: 'Nov 30, 2024' }
+      ];
+
+      sampleData.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+      <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${row.customer}</td>
+      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${row.request}</td>
+      <td class="px-6 py-4 whitespace-nowrap">
+        <span class="px-2 py-1 text-xs font-semibold rounded-full ${getPriorityClass(row.priority)}">${row.priority}</span>
+      </td>
+      <td class="px-6 py-4 whitespace-nowrap">
+        <span class="px-2 py-1 text-xs font-semibold rounded-full ${getStatusClass(row.status)}">${row.status}</span>
+      </td>
+      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${row.assigned}</td>
+      <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${row.due}</td>
+      <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+        <button onclick="assignRequest('${row.request}')" class="text-indigo-600 hover:text-indigo-900 mr-3">Assign</button>
+        <button onclick="viewProgress('${row.request}')" class="text-green-600 hover:text-green-900">View</button>
+      </td>
+    `;
+        tableBody.appendChild(tr);
+      });
+    }
+
+    function getPriorityClass(priority) {
+      const classes = {
+        'High': 'bg-red-100 text-red-800',
+        'Medium': 'bg-yellow-100 text-yellow-800',
+        'Low': 'bg-green-100 text-green-800'
+      };
+      return classes[priority] || 'bg-gray-100 text-gray-800';
+    }
+
+    // Meeting Management
+    function scheduleMeeting() {
+      const title = prompt('Meeting Title:');
+      const time = prompt('Meeting Time:');
+      const attendees = prompt('Attendees (comma-separated):');
+
+      if (title && time && attendees) {
+        showNotification(`Meeting "${title}" scheduled for ${time} with ${attendees}`, 'success');
+      }
+    }
+
+    async function joinMeeting(meetingId) {
+      try {
+        document.getElementById('meetingsList').classList.add('hidden');
+        document.getElementById('meetingTab').classList.remove('hidden');
+        document.getElementById('meetingTitle').textContent = meetingId || 'Meeting';
+        // Start camera/microphone
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        const videoElement = document.getElementById('meetingVideo');
+        videoElement.srcObject = localStream;
+        try { await videoElement.play(); } catch (_) {}
+      } catch (err) {
+        console.error(err);
+        alert('Could not access camera/microphone!');
+      }
+    }
+
+    function editMeeting(meetingId) {
+      showNotification(`Editing meeting: ${meetingId}`, 'info');
+    }
+
+    // Investor Dashboard
+    function generateInvestorReport() {
+      showNotification('Generating investor report...', 'info');
+      setTimeout(() => {
+        showNotification('Investor report generated and sent!', 'success');
+      }, 2000);
+    }
+
+    // Analytics
+    function exportAnalytics() {
+      showNotification('Exporting analytics data...', 'info');
+      setTimeout(() => {
+        showNotification('Analytics data exported successfully!', 'success');
+      }, 1500);
+    }
+
+    // Settings
+    function saveSettings() {
+      showNotification('Settings saved successfully!', 'success');
+    }
+
+    // Quick Actions
+    function showQuickActions() {
+      const actions = [
+        'Schedule Meeting',
+        'Assign Task',
+        'Send Message',
+        'Create Report',
+        'Add Employee'
+      ];
+
+      const action = prompt('Quick Actions:\n\n' + actions.map((a, i) => `${i + 1}. ${a}`).join('\n') + '\n\nEnter number:');
+
+      if (action) {
+        const actionIndex = parseInt(action) - 1;
+        if (actionIndex >= 0 && actionIndex < actions.length) {
+          showNotification(`Selected: ${actions[actionIndex]}`, 'info');
+        }
+      }
+    }
+
+    // User Menu
+    function showUserMenu() {
+      const options = ['Profile', 'Settings', 'Help', 'Logout'];
+      const choice = prompt('User Menu:\n\n' + options.map((o, i) => `${i + 1}. ${o}`).join('\n') + '\n\nEnter number:');
+
+      if (choice) {
+        const choiceIndex = parseInt(choice) - 1;
+        if (choiceIndex >= 0 && choiceIndex < options.length) {
+          if (options[choiceIndex] === 'Logout') {
+            if (confirm('Are you sure you want to logout?')) {
+              showNotification('Logging out...', 'info');
+            }
+          } else {
+            showNotification(`Selected: ${options[choiceIndex]}`, 'info');
+          }
+        }
+      }
+    }
+
+    // Task Review
+    function reviewTask(taskName) {
+      const feedback = prompt(`Review task: ${taskName}\n\nEnter your feedback:`);
+      if (feedback) {
+        showNotification(`Feedback submitted for ${taskName}`, 'success');
+      }
+    }
+
+    // Dark Mode
+    document.addEventListener('DOMContentLoaded', function () {
+      const darkModeToggle = document.getElementById('darkModeToggle');
+      if (darkModeToggle) {
+        darkModeToggle.addEventListener('change', function () {
+          document.body.classList.toggle('dark');
+          localStorage.setItem('darkMode', this.checked);
+        });
+
+        // Load saved dark mode preference
+        if (localStorage.getItem('darkMode') === 'true') {
+          darkModeToggle.checked = true;
+          document.body.classList.add('dark');
+        }
+      }
+    });
+
+    // Initialize everything
+    renderTasks();
+  </script>
+
+</body>
+
+</html>
